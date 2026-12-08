@@ -1,0 +1,50 @@
+# Local synthetic data demo only. No database authentication or TLS is configured yet.
+x-api: &api
+  build: ../backend
+  networks: [cluster]
+  depends_on: [mongo-a, mongo-b, mongo-c]
+
+services:
+  api-a:
+    <<: *api
+    environment:
+      MONGODB_URI: mongodb://mongo-a:27017,mongo-b:27017,mongo-c:27017/unimesh?replicaSet=unimesh
+      CAMPUS_ID: A
+    ports: ["127.0.0.1:8001:8000"]
+  api-b:
+    <<: *api
+    environment:
+      MONGODB_URI: mongodb://mongo-a:27017,mongo-b:27017,mongo-c:27017/unimesh?replicaSet=unimesh
+      CAMPUS_ID: B
+    ports: ["127.0.0.1:8002:8000"]
+  api-c:
+    <<: *api
+    environment:
+      MONGODB_URI: mongodb://mongo-a:27017,mongo-b:27017,mongo-c:27017/unimesh?replicaSet=unimesh
+      CAMPUS_ID: C
+    ports: ["127.0.0.1:8003:8000"]
+  mongo-a:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "unimesh", "--bind_ip_all"]
+    volumes:
+      - mongo-a-data:/data/db
+      - ./replica-init/init.js:/opt/unimesh/init.js:ro
+    networks: [cluster]
+  mongo-b:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "unimesh", "--bind_ip_all"]
+    volumes: ["mongo-b-data:/data/db"]
+    networks: [cluster]
+  mongo-c:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "unimesh", "--bind_ip_all"]
+    volumes: ["mongo-c-data:/data/db"]
+    networks: [cluster]
+
+networks:
+  cluster:
+
+volumes:
+  mongo-a-data:
+  mongo-b-data:
+  mongo-c-data:
